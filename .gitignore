@@ -1,0 +1,28 @@
+# Python / Django
+__pycache__/
+*.py[cod]
+*.pyd
+.pytest_cache/
+.venv/
+venv/
+env/
+ENV/
+
+# Local data and secrets
+db.sqlite3
+db.sqlite3-journal
+*.sqlite3
+.env
+.devserver.log
+media/
+staticfiles/
+
+# Editors / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Project-local temporary folders
+.cache/
+.tmppw/

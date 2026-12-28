@@ -1,0 +1,84 @@
+{% load static %}<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Вход в систему — АС «Журнал замеров»</title>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body>
+<div class="login-page">
+  <section class="login-brand">
+    <div>
+      <div class="login-logo">
+        <span class="brand-mark">ЖЗ</span>
+        <div>
+          <div style="font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:#93b4e6">
+            ФГУП «ЦентрУправлениеПроект»
+          </div>
+          <div style="font-size:13px;color:#7e91b3;margin-top:2px">Служба главного метролога</div>
+        </div>
+      </div>
+
+      <h1 style="margin-top:44px">Электронный журнал замеров температуры и давления</h1>
+      <p class="sub">
+        Регистрация показаний, контроль допустимых диапазонов и порогов,
+        история изменений и отчётность за период.
+      </p>
+
+      <ul class="login-points">
+        <li><span class="dot">1</span><span>Ввод температуры и давления с проверкой диапазона</span></li>
+        <li><span class="dot">2</span><span>Автоматическое определение превышения порогов</span></li>
+        <li><span class="dot">3</span><span>Графики за период и выгрузка отчётов в Excel</span></li>
+        <li><span class="dot">4</span><span>Неизменяемая история изменений каждой записи</span></li>
+      </ul>
+    </div>
+
+    <div class="login-meta">
+      Информационная система электронного журнала замеров температуры и давления<br>
+      Шифр темы ЖЗ-2026 · Версия 1.0 · Учебный стенд
+    </div>
+  </section>
+
+  <section class="login-form-side">
+    <div class="login-card">
+      <h2>Вход в систему</h2>
+      <p class="hint">Используйте учётную запись, выданную администратором.</p>
+
+      {% if messages %}
+        {% for message in messages %}
+          <div class="message message-{{ message.tags|default:'error' }}" style="margin-bottom:14px">
+            {{ message }}
+          </div>
+        {% endfor %}
+      {% endif %}
+
+      <form method="post" action="{% url 'login' %}">
+        {% csrf_token %}
+        <div class="field">
+          <label for="id_username">Имя пользователя</label>
+          <input type="text" name="username" id="id_username" autofocus
+                 autocomplete="username" required value="{{ form.username.value|default:'' }}">
+        </div>
+        <div class="field">
+          <label for="id_password">Пароль</label>
+          <input type="password" name="password" id="id_password"
+                 autocomplete="current-password" required>
+        </div>
+        {% if form.errors %}
+          <div class="errors">Неверное имя пользователя или пароль.</div>
+        {% endif %}
+        <button class="btn btn-primary" type="submit">Войти</button>
+        {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+      </form>
+
+      <div class="demo-creds">
+        Демонстрационные учётные записи:<br>
+        <b>operator</b> / operator12345 — оператор<br>
+        <b>admin</b> / admin12345 — администратор
+      </div>
+    </div>
+  </section>
+</div>
+</body>
+</html>

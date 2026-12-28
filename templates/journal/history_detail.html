@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% load journal_extras %}
+{% block title %}История записи № {{ measurement.pk }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">История записи № {{ measurement.pk }}</h1>
+    <p class="page-sub">{{ measurement.place.name }} · {{ measurement.measured_at|date:"d.m.Y H:i" }}</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn" href="{% url 'history' %}">К истории изменений</a>
+    <a class="btn" href="{% url 'measurement_detail' measurement.pk %}">Карточка записи</a>
+  </div>
+</div>
+
+{% for row in rows %}
+  <div class="card">
+    <div class="card-head">
+      <h2 class="card-title">
+        <span class="badge {{ row.event.operation|op_badge }}">{{ row.event.get_operation_display }}</span>
+        <span style="margin-left:8px">версия {{ row.event.record_version }}</span>
+      </h2>
+      <span class="card-hint">
+        {{ row.event.actor_name_snapshot }} · {{ row.event.changed_at|date:"d.m.Y H:i:s" }}
+      </span>
+    </div>
+    <div class="card-body">
+      {% if row.changes %}
+        <div class="table-wrap">
+          <table class="data">
+            <thead>
+              <tr>
+                <th style="width:260px">Поле</th>
+                <th>Было</th>
+                <th>Стало</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for change in row.changes %}
+                <tr>
+                  <td class="muted">{{ change.title }}</td>
+                  <td class="num">{{ change.old }}</td>
+                  <td class="num"><b>{{ change.new }}</b></td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="muted">Изменений в значениях полей нет.</p>
+      {% endif %}
+      <div class="dl-inline" style="margin-top:12px">
+        <span>Хеш события: <b class="mono">{{ row.event.entry_hash|shorthash }}</b></span>
+        <span>Хеш предыдущего: <b class="mono">{{ row.event.previous_hash|shorthash }}</b></span>
+      </div>
+    </div>
+  </div>
+{% empty %}
+  <div class="card"><div class="card-body empty-state">
+    <h3>События отсутствуют</h3>
+  </div></div>
+{% endfor %}
+{% endblock %}

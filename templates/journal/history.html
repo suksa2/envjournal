@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% load journal_extras %}
+{% block title %}История изменений{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">История изменений</h1>
+    <p class="page-sub">Неизменяемые события журнала: добавление, изменение и удаление записей</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn" href="{% url 'checks' %}">Проверка целостности</a>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-head">
+    <h2 class="card-title">Фильтр событий</h2>
+    <span class="card-hint">всего событий: {{ total }}</span>
+  </div>
+  <div class="card-body">
+    <form method="get" action="{% url 'history' %}">
+      <div class="filters" style="grid-template-columns: repeat(6, minmax(0,1fr))">
+        <div>
+          <label for="f-measurement">Номер записи</label>
+          <input type="number" id="f-measurement" name="measurement" value="{{ filters.measurement }}"
+                 placeholder="например 1250">
+        </div>
+        <div class="wide">
+          <label for="f-actor">Пользователь</label>
+          <select id="f-actor" name="actor">
+            <option value="">Все пользователи</option>
+            {% for a in actors %}
+              <option value="{{ a.actor_id }}" {% if filters.actor == a.actor_id|stringformat:'s' %}selected{% endif %}>
+                {{ a.actor_name_snapshot }}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label for="f-operation">Операция</label>
+          <select id="f-operation" name="operation">
+            <option value="">Все операции</option>
+            {% for value, title in operations %}
+              <option value="{{ value }}" {% if filters.operation == value %}selected{% endif %}>{{ title }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label for="f-from">С даты</label>
+          <input type="date" id="f-from" name="date_from" value="{{ filters.date_from }}">
+        </div>
+        <div>
+          <label for="f-to">По дату</label>
+          <input type="date" id="f-to" name="date_to" value="{{ filters.date_to }}">
+        </div>
+        <div class="actions">
+          <button class="btn btn-primary" type="submit">Показать</button>
+          <a class="btn btn-ghost" href="{% url 'history' %}">Сбросить</a>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-head">
+    <h2 class="card-title">События</h2>
+    <span class="card-hint">порядок: от новых к более ранним</span>
+  </div>
+  <div class="card-body tight">
+    {% if page_obj.object_list %}
+      <div class="table-wrap">
+        <table class="data">
+          <thead>
+            <tr>
+              <th style="width:70px">№</th>
+              <th style="width:130px">Операция</th>
+              <th style="width:110px">Запись</th>
+              <th>Автор</th>
+              <th style="width:150px">Время действия</th>
+              <th style="width:80px" class="num">Вер.</th>
+              <th style="width:150px">Хеш события</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for event in page_obj.object_list %}
+              <tr>
+                <td class="num muted">{{ event.pk }}</td>
+                <td><span class="badge {{ event.operation|op_badge }}">{{ event.get_operation_display }}</span></td>
+                <td class="num">
+                  <a href="{% url 'history_detail' event.measurement_id %}">№ {{ event.measurement_id }}</a>
+                </td>
+                <td>{{ event.actor_name_snapshot }}</td>
+                <td class="num">{{ event.changed_at|date:"d.m.Y H:i:s" }}</td>
+                <td class="num muted">{{ event.record_version }}</td>
+                <td class="mono muted">{{ event.entry_hash|shorthash }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% include "journal/_pagination.html" %}
+    {% else %}
+      <div class="empty-state">
+        <h3>События не найдены</h3>
+        <p>Измените условия фильтра.</p>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

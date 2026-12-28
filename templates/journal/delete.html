@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% load journal_extras %}
+{% block title %}Удаление записи № {{ measurement.pk }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">Удаление записи № {{ measurement.pk }}</h1>
+    <p class="page-sub">Операция фиксируется в истории изменений</p>
+  </div>
+</div>
+
+<div class="card" style="max-width:720px">
+  <div class="card-head">
+    <h2 class="card-title">Подтвердите удаление</h2>
+  </div>
+  <div class="card-body">
+    <p>
+      Запись будет помечена как удалённая и исчезнет из обычных выборок журнала,
+      графиков и отчётов. Прежние значения сохранятся в истории изменений.
+    </p>
+    <dl class="kv" style="margin:16px 0">
+      <dt>Место замера</dt><dd>{{ measurement.place.name }}</dd>
+      <dt>Дата и время</dt><dd>{{ measurement.measured_at|date:"d.m.Y H:i" }}</dd>
+      <dt>Температура</dt><dd>{{ measurement.temperature|num }} °C</dd>
+      <dt>Давление</dt><dd>{{ measurement.pressure|num }} кПа</dd>
+      <dt>Версия записи</dt><dd>{{ measurement.version_no }}</dd>
+    </dl>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="record_version" value="{{ measurement.version_no }}">
+      <div class="form-actions">
+        <button class="btn btn-danger" type="submit">Удалить запись</button>
+        <a class="btn btn-ghost" href="{% url 'measurement_detail' measurement.pk %}">Отмена</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

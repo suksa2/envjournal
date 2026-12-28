@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% load journal_extras %}
+{% block title %}Места и нормы{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">Места замера и версии норм</h1>
+    <p class="page-sub">Справочник мест и действующие допустимые диапазоны с порогами</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-primary" href="{% url 'place_create' %}">+ Добавить место</a>
+    <a class="btn" href="{% url 'limit_create' %}">Новая версия норм</a>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-head">
+    <h2 class="card-title">Справочник</h2>
+    <span class="card-hint">всего мест: {{ rows|length }}</span>
+  </div>
+  <div class="card-body tight">
+    <div class="table-wrap">
+      <table class="data">
+        <thead>
+          <tr>
+            <th>Место замера</th>
+            <th class="num">Версия</th>
+            <th class="right">Температура, °C</th>
+            <th class="right">Порог Т</th>
+            <th class="right">Давление, кПа</th>
+            <th class="right">Порог P</th>
+            <th class="num">Замеров</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in rows %}
+            <tr>
+              <td>{{ row.place.name }}</td>
+              <td class="num muted">{{ row.version.version_no|default:"—" }}</td>
+              <td class="num right">
+                {% if row.version %}{{ row.version.t_min|num }}…{{ row.version.t_max|num }}{% else %}—{% endif %}
+              </td>
+              <td class="num right">{% if row.version %}{{ row.version.t_threshold|num }}{% else %}—{% endif %}</td>
+              <td class="num right">
+                {% if row.version %}{{ row.version.p_min|num }}…{{ row.version.p_max|num }}{% else %}—{% endif %}
+              </td>
+              <td class="num right">{% if row.version %}{{ row.version.p_threshold|num }}{% else %}—{% endif %}</td>
+              <td class="num muted">{{ row.measurements }}</td>
+              <td class="nowrap">
+                <a class="btn btn-sm" href="{% url 'place_edit' row.place.pk %}">Изменить</a>
+                <a class="btn btn-sm" href="{% url 'limit_create' %}?place={{ row.place.pk }}">Новые нормы</a>
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="8" class="muted">Справочник пуст.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-head"><h2 class="card-title">История версий норм</h2></div>
+  <div class="card-body tight">
+    <div class="table-wrap">
+      <table class="data">
+        <thead>
+          <tr>
+            <th>Место замера</th>
+            <th class="num">Версия</th>
+            <th class="right">Т min</th>
+            <th class="right">Т max</th>
+            <th class="right">Порог Т</th>
+            <th class="right">P min</th>
+            <th class="right">P max</th>
+            <th class="right">Порог P</th>
+            <th>Дата ввода</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in rows %}
+            {% for version in row.place.limit_versions.all %}
+              <tr>
+                <td>{{ row.place.name }}</td>
+                <td class="num">{{ version.version_no }}</td>
+                <td class="num right">{{ version.t_min|num }}</td>
+                <td class="num right">{{ version.t_max|num }}</td>
+                <td class="num right">{{ version.t_threshold|num }}</td>
+                <td class="num right">{{ version.p_min|num }}</td>
+                <td class="num right">{{ version.p_max|num }}</td>
+                <td class="num right">{{ version.p_threshold|num }}</td>
+                <td class="num muted">{{ version.created_at|date:"d.m.Y" }}</td>
+              </tr>
+            {% endfor %}
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

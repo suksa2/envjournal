@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% load journal_extras %}
+{% block title %}Целостность истории{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">Целостность истории изменений</h1>
+    <p class="page-sub">
+      Периодическая проверка цепочки хешей: снимок событий, количество событий и вершина цепочки
+    </p>
+  </div>
+  <div class="page-actions">
+    <form method="post" action="{% url 'run_check' %}">
+      {% csrf_token %}
+      <button class="btn btn-primary" type="submit">Выполнить проверку сейчас</button>
+    </form>
+  </div>
+</div>
+
+{% if last %}
+  <div class="grid grid-3" style="margin-bottom:18px">
+    <div class="stat">
+      <div class="stat-label">Последняя проверка</div>
+      <div class="stat-value" style="font-size:20px">{{ last.checked_at|date:"d.m.Y H:i" }}</div>
+      <div class="stat-foot">результат сохраняется в базе данных</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Просмотрено событий</div>
+      <div class="stat-value">{{ last.checked_event_count }}</div>
+      <div class="stat-foot">вершина: № {{ last.checked_head_id|default:"—" }}</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Состояние истории</div>
+      <div class="stat-value" style="font-size:20px;color:{% if last.is_valid %}#15803d{% else %}#b91c1c{% endif %}">
+        {% if last.is_valid %}Целостна{% else %}Нарушение{% endif %}
+      </div>
+      <div class="stat-foot">{{ last.diagnostic }}</div>
+    </div>
+  </div>
+{% endif %}
+
+<div class="card">
+  <div class="card-head">
+    <h2 class="card-title">Результаты проверок</h2>
+    <span class="card-hint">периодическое задание запускает ту же проверку по расписанию</span>
+  </div>
+  <div class="card-body tight">
+    {% if results %}
+      <div class="table-wrap">
+        <table class="data">
+          <thead>
+            <tr>
+              <th style="width:170px">Дата и время</th>
+              <th class="num">Событий</th>
+              <th>Проверенная вершина</th>
+              <th>Вычисленный хеш</th>
+              <th>Результат</th>
+              <th>Диагностика</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for check in results %}
+              <tr>
+                <td class="num">{{ check.checked_at|date:"d.m.Y H:i:s" }}</td>
+                <td class="num">{{ check.checked_event_count }}</td>
+                <td class="num muted">№ {{ check.checked_head_id|default:"—" }}</td>
+                <td class="mono muted">{{ check.computed_head_hash|shorthash }}</td>
+                <td>
+                  <span class="badge {% if check.is_valid %}badge-ok{% else %}badge-danger{% endif %}">
+                    {% if check.is_valid %}целостность подтверждена{% else %}нарушение{% endif %}
+                  </span>
+                </td>
+                <td class="muted">{{ check.diagnostic }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <h3>Проверки ещё не выполнялись</h3>
+        <p>Запустите проверку кнопкой выше или командой <span class="mono">verify_audit</span>.</p>
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-head"><h2 class="card-title">Как устроена проверка</h2></div>
+  <div class="card-body">
+    <div class="callout">
+      Каждое событие истории содержит снимок состояния записи и хеш, вычисленный от хеша
+      предыдущего события. Проверка последовательно пересчитывает цепочку и сравнивает
+      результат с контрольной строкой <span class="mono">audit_state</span>. Изменение
+      события в обход приложения разрывает цепочку и фиксируется как нарушение.
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,18 @@
+{
+  "name": "Журнал замеров (EnvJournal)",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12",
+  "forwardPorts": [8000],
+  "portsAttributes": {
+    "8000": {
+      "label": "АС «Журнал замеров»",
+      "onAutoForward": "openBrowser"
+    }
+  },
+  "postCreateCommand": "python -m pip install --disable-pip-version-check -r requirements.txt && python manage.py migrate --noinput && python manage.py seed_demo --if-empty",
+  "postStartCommand": "bash .devcontainer/start.sh",
+  "customizations": {
+    "vscode": {
+      "extensions": ["ms-python.python"]
+    }
+  }
+}

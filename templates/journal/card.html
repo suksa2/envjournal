@@ -1,0 +1,185 @@
+﻿{% extends "base.html" %}
+{% load journal_extras %}
+{% block title %}Запись № {{ measurement.pk }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">
+      Запись № {{ measurement.pk }}
+      <span class="badge {% if measurement.is_deleted %}badge-muted{% elif measurement.has_exceedance %}badge-danger{% else %}badge-ok{% endif %}"
+            style="vertical-align:middle;margin-left:6px">{{ measurement.status_title }}</span>
+    </h1>
+    <p class="page-sub">{{ measurement.place.name }} · {{ measurement.measured_at|date:"d.m.Y H:i" }}</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn" href="{% url 'journal' %}">К журналу</a>
+    {% if not measurement.is_deleted %}
+      <a class="btn" href="{% url 'measurement_edit' measurement.pk %}">Изменить</a>
+      <a class="btn btn-danger" href="{% url 'measurement_delete' measurement.pk %}">Удалить</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <div class="card-head">
+      <h2 class="card-title">Сведения о замере</h2>
+      <span class="badge badge-info">версия записи {{ measurement.version_no }}</span>
+    </div>
+    <div class="card-body">
+      <dl class="kv">
+        <dt>Место замера</dt>
+        <dd>{{ measurement.place.name }}</dd>
+
+        <dt>Дата и время замера</dt>
+        <dd>{{ measurement.measured_at|date:"d.m.Y H:i" }}</dd>
+
+        <dt>Температура</dt>
+        <dd>
+          {{ measurement.temperature|num }} °C
+          {% if measurement.temperature_exceeded %}
+            <span class="badge badge-danger" style="margin-left:8px">превышение порога</span>
+          {% endif %}
+        </dd>
+
+        <dt>Давление</dt>
+        <dd>
+          {{ measurement.pressure|num }} кПа
+          {% if measurement.pressure_exceeded %}
+            <span class="badge badge-danger" style="margin-left:8px">превышение порога</span>
+          {% endif %}
+        </dd>
+
+        <dt>Применённая версия норм</dt>
+        <dd>№ {{ measurement.limit_version.version_no }}</dd>
+
+        <dt>Подтверждение диапазона</dt>
+        <dd>
+          {% if measurement.range_confirmed %}
+            <span class="badge badge-warn">выход за диапазон подтверждён</span>
+          {% else %}
+            <span class="badge badge-ok">значения в допустимом диапазоне</span>
+          {% endif %}
+        </dd>
+
+        <dt>Состояние записи</dt>
+        <dd>
+          {% if measurement.is_deleted %}
+            <span class="badge badge-muted">логически удалена</span>
+          {% else %}
+            <span class="badge badge-ok">активна</span>
+          {% endif %}
+        </dd>
+      </dl>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <h2 class="card-title">История изменений записи</h2>
+      {% if can_view_history %}
+        <a class="card-hint" href="{% url 'history_detail' measurement.pk %}">Все события →</a>
+      {% else %}
+        <span class="card-hint">доступно администратору</span>
+      {% endif %}
+    </div>
+    <div class="card-body tight">
+      {% if can_view_history %}
+        <div class="table-wrap">
+          <table class="data">
+            <thead>
+              <tr>
+                <th>Операция</th>
+                <th>Автор</th>
+                <th style="width:150px">Время</th>
+                <th style="width:70px" class="num">Версия</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for event in events|slice:":5" %}
+                <tr>
+                  <td>
+                    <span class="badge {{ event.operation|op_badge }}">{{ event.get_operation_display }}</span>
+                  </td>
+                  <td>{{ event.actor_name_snapshot }}</td>
+                  <td class="num">{{ event.changed_at|date:"d.m.Y H:i" }}</td>
+                  <td class="num muted">{{ event.record_version }}</td>
+                </tr>
+              {% empty %}
+                <tr><td colspan="4" class="muted">События отсутствуют.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="empty-state" style="padding:30px">
+          <p>Раздел истории изменений доступен только администратору системы.</p>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-head">
+    <h2 class="card-title">Сравнение с действующими нормами</h2>
+    <span class="card-hint">версия норм № {{ measurement.limit_version.version_no }},
+      действовавшая при регистрации</span>
+  </div>
+  <div class="card-body tight">
+    <div class="table-wrap">
+      <table class="data">
+        <thead>
+          <tr>
+            <th style="width:200px">Показатель</th>
+            <th>Значение</th>
+            <th>Допустимый диапазон</th>
+            <th>Порог</th>
+            <th>Результат сравнения</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Температура</td>
+            <td class="num">{{ measurement.temperature|num }} °C</td>
+            <td class="num">{{ measurement.limit_version.t_min|num }} … {{ measurement.limit_version.t_max|num }} °C</td>
+            <td class="num">{{ measurement.limit_version.t_threshold|num }} °C</td>
+            <td>
+              {% if comparison.temperature.exceeded %}
+                <span class="badge badge-danger">выше порога</span>
+              {% elif comparison.temperature.in_range %}
+                <span class="badge badge-ok">в пределах нормы</span>
+              {% else %}
+                <span class="badge badge-warn">вне диапазона</span>
+              {% endif %}
+            </td>
+          </tr>
+          <tr>
+            <td>Давление</td>
+            <td class="num">{{ measurement.pressure|num }} кПа</td>
+            <td class="num">{{ measurement.limit_version.p_min|num }} … {{ measurement.limit_version.p_max|num }} кПа</td>
+            <td class="num">{{ measurement.limit_version.p_threshold|num }} кПа</td>
+            <td>
+              {% if comparison.pressure.exceeded %}
+                <span class="badge badge-danger">выше порога</span>
+              {% elif comparison.pressure.in_range %}
+                <span class="badge badge-ok">в пределах нормы</span>
+              {% else %}
+                <span class="badge badge-warn">вне диапазона</span>
+              {% endif %}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card-body">
+      <div class="callout">
+        Превышение фиксируется, если значение выше порога; равенство порогу превышением
+        не считается. Значение вне допустимого диапазона сохраняется только после
+        подтверждения оператором и отмечается в карточке записи.
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

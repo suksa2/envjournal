@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+{% load journal_extras %}
+{% block title %}Журнал замеров{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">Журнал замеров</h1>
+    <p class="page-sub">Регистрация показаний температуры и давления, поиск и контроль превышений</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-primary" href="{% url 'measurement_create' %}">+ Зарегистрировать замер</a>
+    <a class="btn" href="{% url 'charts' %}">Графики</a>
+  </div>
+</div>
+
+<div class="grid grid-4" style="margin-bottom:18px">
+  <div class="stat">
+    <div class="stat-label">Всего записей</div>
+    <div class="stat-value">{{ summary.total }}</div>
+    <div class="stat-foot">по выбранному отбору</div>
+  </div>
+  <div class="stat">
+    <div class="stat-label">В пределах нормы</div>
+    <div class="stat-value">{{ summary.normal }}</div>
+    <div class="stat-foot">превышений нет</div>
+  </div>
+  <div class="stat">
+    <div class="stat-label">С превышением</div>
+    <div class="stat-value" style="color:#b91c1c">{{ summary.exceeded }}</div>
+    <div class="stat-foot">температура и (или) давление</div>
+  </div>
+  <div class="stat">
+    <div class="stat-label">Мест замера</div>
+    <div class="stat-value">{{ dashboard.places }}</div>
+    <div class="stat-foot">действующие версии норм</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-head">
+    <h2 class="card-title">Отбор записей</h2>
+    <span class="card-hint">фильтры применяются совместно</span>
+  </div>
+  <div class="card-body">
+    <form method="get" action="{% url 'journal' %}">
+      <div class="filters">
+        <div class="wide">
+          <label for="{{ form.place.id_for_label }}">Место замера</label>
+          {{ form.place }}
+        </div>
+        <div>
+          <label for="{{ form.date_from.id_for_label }}">Дата с</label>
+          {{ form.date_from }}
+        </div>
+        <div>
+          <label for="{{ form.date_to.id_for_label }}">Дата по</label>
+          {{ form.date_to }}
+        </div>
+
+        <div class="group-label">Температура, °C</div>
+        <div>
+          <label for="{{ form.temperature.id_for_label }}">точное значение</label>
+          {{ form.temperature }}
+        </div>
+        <div>
+          <label for="{{ form.t_min.id_for_label }}">диапазон от</label>
+          {{ form.t_min }}
+        </div>
+        <div>
+          <label for="{{ form.t_max.id_for_label }}">диапазон до</label>
+          {{ form.t_max }}
+        </div>
+
+        <div class="group-label">Давление, кПа</div>
+        <div>
+          <label for="{{ form.pressure.id_for_label }}">точное значение</label>
+          {{ form.pressure }}
+        </div>
+        <div>
+          <label for="{{ form.p_min.id_for_label }}">диапазон от</label>
+          {{ form.p_min }}
+        </div>
+        <div>
+          <label for="{{ form.p_max.id_for_label }}">диапазон до</label>
+          {{ form.p_max }}
+        </div>
+
+        <div>
+          <label for="{{ form.status.id_for_label }}">Статус</label>
+          {{ form.status }}
+        </div>
+        <div class="wide" style="padding-bottom:6px">
+          {% if user.is_admin_role %}
+            <label class="checkbox">
+              {{ form.include_deleted }} показывать удалённые
+            </label>
+          {% endif %}
+        </div>
+        <div class="actions">
+          <button class="btn btn-primary" type="submit">Найти</button>
+          <a class="btn btn-ghost" href="{% url 'journal' %}">Сбросить</a>
+        </div>
+      </div>
+      {% if form.errors %}
+        <div class="errors" style="margin-top:10px">
+          Проверьте параметры отбора: значения должны быть числами.
+        </div>
+      {% endif %}
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-head">
+    <h2 class="card-title">Записи журнала</h2>
+    <span class="card-hint">
+      {% if has_filters %}найдено по фильтру{% else %}последние записи{% endif %}: {{ summary.total }}
+    </span>
+  </div>
+  <div class="card-body tight">
+    {% if page_obj.object_list %}
+      <div class="table-wrap">
+        <table class="data">
+          <thead>
+            <tr>
+              <th style="width:74px">№</th>
+              <th style="width:160px">Дата и время</th>
+              <th>Место замера</th>
+              <th class="right" style="width:120px">Т, °C</th>
+              <th class="right" style="width:120px">P, кПа</th>
+              <th style="width:140px">Статус</th>
+              <th style="width:90px">Версия</th>
+              <th style="width:96px"></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for m in page_obj.object_list %}
+              <tr>
+                <td class="num muted">{{ m.pk }}</td>
+                <td class="num">{{ m.measured_at|date:"d.m.Y" }}
+                  <span class="muted">{{ m.measured_at|date:"H:i" }}</span></td>
+                <td>
+                  <a href="{% url 'measurement_detail' m.pk %}">{{ m.place.name }}</a>
+                  {% if m.is_deleted %}<span class="badge badge-muted" style="margin-left:6px">удалён</span>{% endif %}
+                </td>
+                <td class="num right {% if m.temperature_exceeded %}val-danger{% endif %}">{{ m.temperature|num }}</td>
+                <td class="num right {% if m.pressure_exceeded %}val-danger{% endif %}">{{ m.pressure|num }}</td>
+                <td>
+                  <span class="badge {% if m.is_deleted %}badge-muted{% elif m.has_exceedance %}badge-danger{% else %}badge-ok{% endif %}">
+                    {{ m.status_title }}
+                  </span>
+                </td>
+                <td class="num muted">{{ m.version_no }}</td>
+                <td><a class="btn btn-sm" href="{% url 'measurement_detail' m.pk %}">Открыть</a></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% include "journal/_pagination.html" %}
+    {% else %}
+      <div class="empty-state">
+        <h3>Записи не найдены</h3>
+        <p>Измените параметры отбора или зарегистрируйте первый замер.</p>
+        <a class="btn btn-primary" href="{% url 'measurement_create' %}">Зарегистрировать замер</a>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

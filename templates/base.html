@@ -1,0 +1,89 @@
+﻿{% load static %}<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Журнал замеров{% endblock %} — АС «Журнал замеров»</title>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-title">
+        <span class="brand-mark">ЖЗ</span>
+        <span>Журнал замеров</span>
+      </div>
+      <div class="brand-sub">Электронный журнал температуры и давления<br>ФГУП «ЦентрУправлениеПроект»</div>
+    </div>
+
+    <nav class="nav">
+      <a class="nav-link {% if request.resolver_match.url_name == 'journal' or request.resolver_match.url_name == 'measurement_detail' %}active{% endif %}"
+         href="{% url 'journal' %}">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 5h16M4 12h16M4 19h10"/></svg>
+        Журнал замеров
+      </a>
+      <a class="nav-link {% if request.resolver_match.url_name == 'measurement_create' %}active{% endif %}"
+         href="{% url 'measurement_create' %}">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 5v14M5 12h14"/></svg>
+        Новый замер
+      </a>
+      <a class="nav-link {% if request.resolver_match.url_name == 'charts' %}active{% endif %}"
+         href="{% url 'charts' %}">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 19V5M4 19h16M7 15l4-5 3 3 4-6"/></svg>
+        Графики
+      </a>
+      <a class="nav-link {% if request.resolver_match.url_name == 'reports' %}active{% endif %}"
+         href="{% url 'reports' %}">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M7 4h7l4 4v12H7z"/><path d="M10 12h6M10 16h6"/></svg>
+        Отчёты
+      </a>
+
+      {% if user.is_admin_role %}
+        <div class="nav-group">Администратору</div>
+        <a class="nav-link {% if request.resolver_match.url_name == 'history' or request.resolver_match.url_name == 'history_detail' %}active{% endif %}"
+           href="{% url 'history' %}">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 8v5l3 2"/><circle cx="12" cy="12" r="8"/></svg>
+          История изменений
+        </a>
+        <a class="nav-link {% if request.resolver_match.url_name == 'checks' %}active{% endif %}"
+           href="{% url 'checks' %}">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3l7 4v6c0 4-3 6.5-7 8-4-1.5-7-4-7-8V7z"/><path d="M9 12l2 2 4-4"/></svg>
+          Целостность истории
+        </a>
+        <a class="nav-link {% if request.resolver_match.url_name == 'places' or request.resolver_match.url_name == 'place_create' or request.resolver_match.url_name == 'place_edit' or request.resolver_match.url_name == 'limit_create' %}active{% endif %}"
+           href="{% url 'places' %}">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+          Места и нормы
+        </a>
+        <a class="nav-link" href="/admin/">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 00-.1-1l2-1.5-2-3.4-2.3 1a7 7 0 00-1.7-1L14.5 3h-4l-.4 2.1a7 7 0 00-1.7 1l-2.3-1-2 3.4L6 10a7 7 0 000 2l-2 1.5 2 3.4 2.3-1a7 7 0 001.7 1l.4 2.1h4l.4-2.1a7 7 0 001.7-1l2.3 1 2-3.4-2-1.5c0-.3.1-.7.1-1z"/></svg>
+          Администрирование
+        </a>
+      {% endif %}
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="sidebar-user">{{ user.get_full_name|default:user.username }}</div>
+      <div class="sidebar-role">{{ user.role_title }}</div>
+      <form class="logout-form" method="post" action="{% url 'logout' %}">
+        {% csrf_token %}
+        <button type="submit" class="sidebar-logout">Выйти из системы</button>
+      </form>
+    </div>
+  </aside>
+
+  <main class="main">
+    {% if messages %}
+      <div class="messages">
+        {% for message in messages %}
+          <div class="message message-{{ message.tags|default:'info' }}">{{ message }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    {% block content %}{% endblock %}
+  </main>
+</div>
+</body>
+</html>

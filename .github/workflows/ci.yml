@@ -1,0 +1,40 @@
+name: Проверка проекта
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: Тесты (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Установить зависимости
+        run: python -m pip install --disable-pip-version-check -r requirements.txt
+      - name: Подготовить демонстрационную базу
+        run: |
+          python manage.py migrate --noinput
+          python manage.py seed_demo --if-empty
+      - name: Автоматические тесты
+        run: python manage.py test journal -v 1
+      - name: Проверить целостность истории
+        run: python manage.py verify_audit
+
+  docker:
+    name: Сборка Docker-образа
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Проверить сборку
+        run: docker build -t envjournal:ci .

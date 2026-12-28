@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+{% load journal_extras %}
+{% block title %}Графики{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">Графики замеров</h1>
+    <p class="page-sub">Выберите параметр, место замера и период отображения</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn" href="{% url 'reports' %}">Отчёт за период</a>
+    <a class="btn btn-primary" href="{% url 'measurement_create' %}">+ Зарегистрировать замер</a>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-head">
+    <h2 class="card-title">Параметры отображения</h2>
+    <span class="card-hint">линия с точками и подписями значений</span>
+  </div>
+  <div class="card-body">
+    <form method="get" action="{% url 'charts' %}">
+      <div class="filters" style="grid-template-columns: repeat(6, minmax(0,1fr))">
+        <div class="wide">
+          <label for="{{ form.place.id_for_label }}">Место замера</label>
+          {{ form.place }}
+        </div>
+        <div>
+          <label for="{{ form.parameter.id_for_label }}">Параметр</label>
+          {{ form.parameter }}
+        </div>
+        <div>
+          <label for="{{ form.date_from.id_for_label }}">Начало периода</label>
+          {{ form.date_from }}
+        </div>
+        <div>
+          <label for="{{ form.date_to.id_for_label }}">Окончание периода</label>
+          {{ form.date_to }}
+        </div>
+        <div class="actions">
+          <button class="btn btn-primary" type="submit">Построить</button>
+        </div>
+      </div>
+      <div style="margin-top:14px">
+        <label>Период</label>
+        <div class="preset-radio">{{ form.preset }}</div>
+      </div>
+      {% if form.errors %}
+        <div class="errors" style="margin-top:10px">
+          {% for error in form.non_field_errors %}{{ error }}{% endfor %}
+        </div>
+      {% endif %}
+    </form>
+  </div>
+</div>
+
+{% if params %}
+  <div class="grid grid-4" style="margin-bottom:18px">
+    <div class="stat">
+      <div class="stat-label">Замеров за период</div>
+      <div class="stat-value">{{ data.temperature.count }}</div>
+      <div class="stat-foot">{{ params.place_title }}</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Среднее значение</div>
+      <div class="stat-value">
+        {% if params.parameter == 'temperature' %}{{ data.temperature.average|num }}{% else %}{{ data.pressure.average|num }}{% endif %}
+        <small>{{ params.unit }}</small>
+      </div>
+      <div class="stat-foot">по активным замерам</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Минимум / максимум</div>
+      <div class="stat-value" style="font-size:21px">
+        {% if params.parameter == 'temperature' %}
+          {{ data.temperature.minimum|num }} / {{ data.temperature.maximum|num }}
+        {% else %}
+          {{ data.pressure.minimum|num }} / {{ data.pressure.maximum|num }}
+        {% endif %}
+        <small>{{ params.unit }}</small>
+      </div>
+      <div class="stat-foot">крайние значения выборки</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Превышений порога</div>
+      <div class="stat-value" style="color:#b91c1c">
+        {% if params.parameter == 'temperature' %}{{ data.temperature.exceeded }}{% else %}{{ data.pressure.exceeded }}{% endif %}
+      </div>
+      <div class="stat-foot">за выбранный период</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <h2 class="card-title">
+        {{ params.parameter_title }}, {{ params.unit }} — {{ params.place_title }}
+      </h2>
+      <div class="tag-row">
+        {% if not data.is_empty %}
+          <a class="btn btn-sm" href="{{ export_png }}">Скачать PNG</a>
+          <a class="btn btn-sm" href="{{ export_jpg }}">Скачать JPEG</a>
+          <a class="btn btn-sm" href="{{ export_xlsx }}">Отчёт в Excel</a>
+        {% endif %}
+      </div>
+    </div>
+    <div class="card-body">
+      {% if data.is_empty %}
+        <div class="chart-empty">
+          <p>За выбранный период замеры отсутствуют.</p>
+          <p class="muted">Измените период или место замера, чтобы построить график.</p>
+        </div>
+      {% else %}
+        <img class="chart-image" src="{{ chart_url }}" alt="График {{ params.parameter_title|lower }} за период">
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <h2 class="card-title">Итоги за период</h2>
+      <span class="card-hint">
+        {{ params.date_from|date:"d.m.Y" }} — {{ params.date_to|date:"d.m.Y" }}
+      </span>
+    </div>
+    <div class="card-body tight">
+      <div class="table-wrap">
+        <table class="data">
+          <thead>
+            <tr>
+              <th>Показатель</th>
+              <th class="right">Температура, °C</th>
+              <th class="right">Давление, кПа</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Количество замеров</td>
+              <td class="num right">{{ data.temperature.count }}</td>
+              <td class="num right">{{ data.pressure.count }}</td></tr>
+            <tr><td>Среднее значение</td>
+              <td class="num right">{{ data.temperature.average|num }}</td>
+              <td class="num right">{{ data.pressure.average|num }}</td></tr>
+            <tr><td>Минимальное значение</td>
+              <td class="num right">{{ data.temperature.minimum|num }}</td>
+              <td class="num right">{{ data.pressure.minimum|num }}</td></tr>
+            <tr><td>Максимальное значение</td>
+              <td class="num right">{{ data.temperature.maximum|num }}</td>
+              <td class="num right">{{ data.pressure.maximum|num }}</td></tr>
+            <tr><td>Превышений порога</td>
+              <td class="num right">{{ data.temperature.exceeded }}</td>
+              <td class="num right">{{ data.pressure.exceeded }}</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+{% endif %}
+{% endblock %}

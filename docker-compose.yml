@@ -1,0 +1,16 @@
+services:
+  envjournal:
+    build: .
+    container_name: envjournal
+    ports:
+      - "8000:8000"
+    environment:
+      ENVJOURNAL_DB_PATH: /data/db.sqlite3
+      ENVJOURNAL_SECRET_KEY: local-demo-secret-change-for-public-use
+      ENVJOURNAL_DEBUG: "1"
+    volumes:
+      - envjournal_data:/data
+    restart: unless-stopped
+
+volumes:
+  envjournal_data:

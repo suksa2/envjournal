@@ -1,0 +1,5 @@
+Django==5.2
+matplotlib>=3.9
+openpyxl>=3.1
+# Для работы с PostgreSQL 16 (необязательно для учебного стенда):
+# psycopg[binary]>=3.2

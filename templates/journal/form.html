@@ -1,0 +1,172 @@
+﻿{% extends "base.html" %}
+{% load journal_extras %}
+{% block title %}{% if mode == 'edit' %}Изменение замера{% else %}Регистрация замера{% endif %}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">
+      {% if mode == 'edit' %}Изменение записи № {{ measurement.pk }}{% else %}Регистрация замера{% endif %}
+    </h1>
+    <p class="page-sub">
+      Введите показания приборов. Дата и время заполняются автоматически и могут быть уточнены.
+    </p>
+  </div>
+  <div class="page-actions">
+    <a class="btn" href="{% url 'journal' %}">К журналу</a>
+    {% if mode == 'edit' %}
+      <a class="btn" href="{% url 'measurement_detail' measurement.pk %}">Карточка записи</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <div class="card-head">
+      <h2 class="card-title">Показания</h2>
+      {% if mode == 'edit' %}
+        <span class="badge badge-info">версия {{ measurement.version_no }}</span>
+      {% else %}
+        <span class="badge badge-muted">новая запись</span>
+      {% endif %}
+    </div>
+    <div class="card-body">
+      <form method="post" novalidate>
+        {% csrf_token %}
+        {{ form.record_version }}
+
+        {% if need_confirm %}
+          <div class="range-alert">
+            <h4>Значение выходит за пределы допустимого диапазона</h4>
+            <p>
+              Проверьте показания. Если значения верны, подтвердите запись — решение будет
+              зафиксировано в карточке замера. Иначе исправьте значение и сохраните заново.
+            </p>
+            <div class="range-table">
+              <div class="range-item">
+                <b>Температура</b>
+                {{ range_check.temperature|num }} °C при диапазоне
+                {{ range_check.limit_version.t_min|num }} … {{ range_check.limit_version.t_max|num }} °C
+              </div>
+              <div class="range-item">
+                <b>Давление</b>
+                {{ range_check.pressure|num }} кПа при диапазоне
+                {{ range_check.limit_version.p_min|num }} … {{ range_check.limit_version.p_max|num }} кПа
+              </div>
+            </div>
+            <div class="range-actions">
+              <button class="btn btn-danger" type="submit" name="confirm" value="1">
+                Подтвердить и сохранить
+              </button>
+            </div>
+          </div>
+        {% endif %}
+
+        <div class="form-grid">
+          <div class="field span-2">
+            <label for="{{ form.place.id_for_label }}">Место замера</label>
+            {{ form.place }}
+            {% for error in form.place.errors %}<div class="field-errors">{{ error }}</div>{% endfor %}
+          </div>
+          <div class="field span-2">
+            <label for="{{ form.measured_at.id_for_label }}">Дата и время замера</label>
+            {{ form.measured_at }}
+            <span class="hint">заполняется автоматически</span>
+            {% for error in form.measured_at.errors %}<div class="field-errors">{{ error }}</div>{% endfor %}
+          </div>
+          <div class="field">
+            <label for="{{ form.temperature.id_for_label }}">Температура, °C</label>
+            {{ form.temperature }}
+            {% for error in form.temperature.errors %}<div class="field-errors">{{ error }}</div>{% endfor %}
+          </div>
+          <div class="field">
+            <label for="{{ form.pressure.id_for_label }}">Давление, кПа</label>
+            {{ form.pressure }}
+            {% for error in form.pressure.errors %}<div class="field-errors">{{ error }}</div>{% endfor %}
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit">
+            {% if mode == 'edit' %}Сохранить изменения{% else %}Сохранить замер{% endif %}
+          </button>
+          <a class="btn btn-ghost" href="{% url 'journal' %}">Отмена</a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <h2 class="card-title">Действующие нормы</h2>
+      <span class="card-hint">версии задаёт администратор</span>
+    </div>
+    <div class="card-body tight">
+      <div class="table-wrap">
+        <table class="data">
+          <thead>
+            <tr>
+              <th>Место замера</th>
+              <th class="num">Вер.</th>
+              <th class="right">Т, °C</th>
+              <th class="right">Порог Т</th>
+              <th class="right">P, кПа</th>
+              <th class="right">Порог P</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in limits_table %}
+              <tr>
+                <td>{{ row.place.name }}</td>
+                <td class="num muted">{{ row.version.version_no }}</td>
+                <td class="num right">{{ row.version.t_min|num }}…{{ row.version.t_max|num }}</td>
+                <td class="num right">{{ row.version.t_threshold|num }}</td>
+                <td class="num right">{{ row.version.p_min|num }}…{{ row.version.p_max|num }}</td>
+                <td class="num right">{{ row.version.p_threshold|num }}</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="6" class="muted">Нормы не заданы.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="card-body">
+        <div class="callout">
+          Превышение фиксируется, если значение выше порога. Равенство порогу превышением
+          не считается. Выход за допустимый диапазон требует подтверждения.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="grid grid-3">
+  <div class="card" style="margin-bottom:0">
+    <div class="card-body">
+      <div class="section-title">Проверка диапазона</div>
+      <p class="muted" style="margin:0">
+        Значение сравнивается с границами версии норм выбранного места. При выходе за
+        границы система показывает предупреждение и просит подтвердить либо исправить ввод.
+      </p>
+    </div>
+  </div>
+  <div class="card" style="margin-bottom:0">
+    <div class="card-body">
+      <div class="section-title">Определение превышения</div>
+      <p class="muted" style="margin:0">
+        Введённое значение сравнивается с порогом. Если превышен хотя бы один порог,
+        создаётся одна запись о превышении с признаками температуры и давления.
+      </p>
+    </div>
+  </div>
+  <div class="card" style="margin-bottom:0">
+    <div class="card-body">
+      <div class="section-title">Фиксация в истории</div>
+      <p class="muted" style="margin:0">
+        Сохранение замера и события истории выполняется одной транзакцией. Автор и время
+        действия определяются сервером и не подменяются полями формы.
+      </p>
+    </div>
+  </div>
+</div>
+{% endblock %}

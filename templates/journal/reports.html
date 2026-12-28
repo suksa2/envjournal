@@ -1,0 +1,127 @@
+﻿{% extends "base.html" %}
+{% load journal_extras %}
+{% block title %}Отчёты{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">Отчёт за период</h1>
+    <p class="page-sub">Значения за выбранный период со средним, минимальным и максимальным значением</p>
+  </div>
+  <div class="page-actions">
+    {% if params and not data.is_empty %}
+      <a class="btn btn-primary" href="{{ export_xlsx }}">Выгрузить в Excel</a>
+    {% endif %}
+    <a class="btn" href="{% url 'charts' %}">Графики</a>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-head">
+    <h2 class="card-title">Параметры отбора</h2>
+  </div>
+  <div class="card-body">
+    <form method="get" action="{% url 'reports' %}">
+      <div class="filters" style="grid-template-columns: repeat(6, minmax(0,1fr))">
+        <div class="wide">
+          <label for="{{ form.place.id_for_label }}">Место замера</label>
+          {{ form.place }}
+        </div>
+        <div>
+          <label for="{{ form.parameter.id_for_label }}">Параметр</label>
+          {{ form.parameter }}
+        </div>
+        <div>
+          <label for="{{ form.date_from.id_for_label }}">Начало периода</label>
+          {{ form.date_from }}
+        </div>
+        <div>
+          <label for="{{ form.date_to.id_for_label }}">Окончание периода</label>
+          {{ form.date_to }}
+        </div>
+        <div class="actions">
+          <button class="btn btn-primary" type="submit">Сформировать</button>
+        </div>
+      </div>
+      <div style="margin-top:14px">
+        <label>Период</label>
+        <div class="preset-radio">{{ form.preset }}</div>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% if params %}
+  <div class="grid grid-3" style="margin-bottom:18px">
+    <div class="stat">
+      <div class="stat-label">Замеров в отчёте</div>
+      <div class="stat-value">{{ data.measurements|length }}</div>
+      <div class="stat-foot">{{ params.place_title }}</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Средняя температура</div>
+      <div class="stat-value">{{ data.temperature.average|num }}<small>°C</small></div>
+      <div class="stat-foot">за {{ params.date_from|date:"d.m" }}–{{ params.date_to|date:"d.m.Y" }}</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Среднее давление</div>
+      <div class="stat-value">{{ data.pressure.average|num }}<small>кПа</small></div>
+      <div class="stat-foot">по активным замерам</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <h2 class="card-title">Строки отчёта</h2>
+      <span class="card-hint">выгружаются все строки отбора, независимо от страницы экрана</span>
+    </div>
+    <div class="card-body tight">
+      {% if data.is_empty %}
+        <div class="empty-state">
+          <h3>Замеры отсутствуют</h3>
+          <p>За выбранный период и место замера записей нет.</p>
+        </div>
+      {% else %}
+        <div class="table-wrap">
+          <table class="data">
+            <thead>
+              <tr>
+                <th>Дата</th>
+                <th>Время</th>
+                <th>Место замера</th>
+                <th class="right">Т, °C</th>
+                <th class="right">P, кПа</th>
+                <th>Версия норм</th>
+                <th>Статус</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for m in data.measurements|slice:":200" %}
+                <tr>
+                  <td class="num">{{ m.measured_at|date:"d.m.Y" }}</td>
+                  <td class="num">{{ m.measured_at|date:"H:i" }}</td>
+                  <td>{{ m.place.name }}</td>
+                  <td class="num right">{{ m.temperature|num }}</td>
+                  <td class="num right">{{ m.pressure|num }}</td>
+                  <td class="num muted">{{ m.limit_version.version_no }}</td>
+                  <td>
+                    <span class="badge {% if m.has_exceedance %}badge-danger{% else %}badge-ok{% endif %}">
+                      {{ m.status_title }}
+                    </span>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% if data.measurements|length > 200 %}
+          <div class="card-body muted">
+            Показаны первые 200 строк. Полная выборка ({{ data.measurements|length }} строк)
+            выгружается в файл Excel.
+          </div>
+        {% endif %}
+      {% endif %}
+    </div>
+  </div>
+{% endif %}
+{% endblock %}
